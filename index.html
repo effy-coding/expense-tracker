@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>간단 가계부</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #4a5568;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .balance {
+            background: #f7fafc;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .balance h2 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+        
+        .balance-amount {
+            font-size: 2em;
+            font-weight: bold;
+            color: #38a169;
+        }
+        
+        .form-section {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #4a5568;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5a67d8;
+        }
+        
+        .transactions {
+            padding: 20px;
+        }
+        
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .transaction-item.expense {
+            border-left-color: #e53e3e;
+        }
+        
+        .transaction-info {
+            flex: 1;
+        }
+        
+        .transaction-description {
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .transaction-category {
+            font-size: 0.9em;
+            color: #718096;
+        }
+        
+        .transaction-amount {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .transaction-amount.income {
+            color: #38a169;
+        }
+        
+        .transaction-amount.expense {
+            color: #e53e3e;
+        }
+        
+        .delete-btn {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        
+        .delete-btn:hover {
+            background: #c53030;
+        }
+        
+        .no-transactions {
+            text-align: center;
+            color: #718096;
+            font-style: italic;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 간단 가계부</h1>
+        </div>
+        
+        <div class="balance">
+            <h2>현재 잔액</h2>
+            <div class="balance-amount" id="balance">0원</div>
+        </div>
+        
+        <div class="form-section">
+            <form id="transaction-form">
+                <div class="form-group">
+                    <label for="description">내용</label>
+                    <input type="text" id="description" placeholder="예: 점심값, 월급 등" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount">금액</label>
+                    <input type="number" id="amount" placeholder="0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="type">유형</label>
+                    <select id="type" required>
+                        <option value="">선택하세요</option>
+                        <option value="income">수입</option>
+                        <option value="expense">지출</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">카테고리</label>
+                    <select id="category" required>
+                        <option value="">선택하세요</option>
+                        <option value="식비">식비</option>
+                        <option value="교통비">교통비</option>
+                        <option value="문화생활">문화생활</option>
+                        <option value="쇼핑">쇼핑</option>
+                        <option value="의료비">의료비</option>
+                        <option value="월급">월급</option>
+                        <option value="부수입">부수입</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn">추가하기</button>
+            </form>
+        </div>
+        
+        <div class="transactions">
+            <h3>거래 내역</h3>
+            <div id="transaction-list">
+                <div class="no-transactions">아직 거래 내역이 없습니다.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ExpenseTracker {
+            constructor() {
+                this.transactions = this.loadTransactions();
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.renderTransactions();
+                this.updateBalance();
+            }
+
+            bindEvents() {
+                document.getElementById('transaction-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addTransaction();
+                });
+            }
+
+            addTransaction() {
+                const description = document.getElementById('description').value;
+                const amount = parseFloat(document.getElementById('amount').value);
+                const type = document.getElementById('type').value;
+                const category = document.getElementById('category').value;
+
+                if (!description || !amount || !type || !category) {
+                    alert('모든 필드를 입력해주세요.');
+                    return;
+                }
+
+                const transaction = {
+                    id: Date.now(),
+                    description,
+                    amount,
+                    type,
+                    category,
+                    date: new Date().toLocaleDateString('ko-KR')
+                };
+
+                this.transactions.push(transaction);
+                this.saveTransactions();
+                this.renderTransactions();
+                this.updateBalance();
+                this.clearForm();
+            }
+
+            deleteTransaction(id) {
+                this.transactions = this.transactions.filter(t => t.id !== id);
+                this.saveTransactions();
+                this.renderTransactions();
+                this.updateBalance();
+            }
+
+            renderTransactions() {
+                const container = document.getElementById('transaction-list');
+                
+                if (this.transactions.length === 0) {
+                    container.innerHTML = '<div class="no-transactions">아직 거래 내역이 없습니다.</div>';
+                    return;
+                }
+
+                container.innerHTML = this.transactions.map(transaction => `
+                    <div class="transaction-item ${transaction.type}">
+                        <div class="transaction-info">
+                            <div class="transaction-description">${transaction.description}</div>
+                            <div class="transaction-category">${transaction.category} • ${transaction.date}</div>
+                        </div>
+                        <div class="transaction-amount ${transaction.type}">
+                            ${transaction.type === 'income' ? '+' : '-'}${transaction.amount.toLocaleString()}원
+                        </div>
+                        <button class="delete-btn" onclick="tracker.deleteTransaction(${transaction.id})">삭제</button>
+                    </div>
+                `).join('');
+            }
+
+            updateBalance() {
+                const balance = this.transactions.reduce((total, transaction) => {
+                    return transaction.type === 'income' 
+                        ? total + transaction.amount 
+                        : total - transaction.amount;
+                }, 0);
+
+                document.getElementById('balance').textContent = balance.toLocaleString() + '원';
+                document.getElementById('balance').style.color = balance >= 0 ? '#38a169' : '#e53e3e';
+            }
+
+            clearForm() {
+                document.getElementById('transaction-form').reset();
+            }
+
+            saveTransactions() {
+                localStorage.setItem('transactions', JSON.stringify(this.transactions));
+            }
+
+            loadTransactions() {
+                const saved = localStorage.getItem('transactions');
+                return saved ? JSON.parse(saved) : [];
+            }
+        }
+
+        const tracker = new ExpenseTracker();
+    </script>
+</body>
+</html>
